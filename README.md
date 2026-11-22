@@ -56,6 +56,6 @@ app/src/main/java/app/ljos/
 | `GET /v1/places/{id}` | Forecast for a saved place |
 | `GET /healthz` | Feed status |
 
-Feeds are fetched only when someone asks and the copy is stale, so an idle server makes no requests. Run it locally with `./gradlew :server:run` (port 8080). Railway builds it from the `Dockerfile` (see `railway.toml`).
+Feeds are fetched only when someone asks and the copy is stale, so an idle server makes no requests. Run it locally with `./gradlew :server:run` (port 8080). It runs on Matt's Coolify server at https://ljos.forza.live: Coolify builds the `Dockerfile` on every push to `main` that touches the server (watch paths: `core/**`, `server/**`, `Dockerfile`, the Gradle files), port 8080, health check `GET /healthz`. Android-only changes don't redeploy it. The TV lobby's QR code (`server/src/main/resources/web/qr.svg`) points to that address; if the address changes, make a new one.
 
 `core/` returns numbers and keys (for example `Chance.GOOD`), never display text, so each screen words things its own way. Its tests run with `./gradlew :core:test`.
