@@ -40,6 +40,8 @@ import app.ljos.data.HOUR_MS
 import app.ljos.data.Repo
 import app.ljos.model.HourScore
 import app.ljos.model.Model
+import app.ljos.model.bestAfter
+import app.ljos.model.headline
 import app.ljos.model.label
 import app.ljos.work.Scheduler
 import kotlinx.coroutines.Dispatchers
@@ -78,12 +80,14 @@ class WidgetData(
             val sub = when {
                 stale -> L.t("Updated ", "Uppfært ") + Fmt.ago(inp.updatedAt, now)
                 peak.score <= 0 -> L.t("No aurora expected tonight", "Engin norðurljós í kortunum í nótt")
-                nowHour != null && peak.time > nowHour.time && peak.score > nowHour.score ->
-                    L.t("Peak ${peak.score} · ${Fmt.hhmm(peak.time)}", "Hámark ${peak.score} · ${Fmt.hhmm(peak.time)}")
+                nowHour != null && night.bestAfter(nowHour.time)?.let { it.score > nowHour.score } == true -> {
+                    val later = night.bestAfter(nowHour.time)!!
+                    L.t("Best ${later.score} · ${Fmt.hhmm(later.time)}", "Best ${later.score} · ${Fmt.hhmm(later.time)}")
+                }
                 nowHour != null -> L.t("Right now · ", "Núna · ") + Fmt.cloud(nowHour.cloud)
                 else -> L.t("Peak ", "Hámark ") + "${Fmt.hhmm(peak.time)} · ${Fmt.cloud(peak.cloud)}"
             }
-            val label = if (st.lookUp) L.t("Look up now!", "Líttu upp!") else Model.label(hero.score)
+            val label = if (st.lookUp) L.t("Look up now!", "Líttu upp!") else Model.headline(hero, night, isNow = nowHour != null)
             return WidgetData(hero.score, label, sub, night.hours, now, st.lookUp)
         }
     }

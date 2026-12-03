@@ -64,6 +64,8 @@ import app.ljos.model.HourScore
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.widthIn
 import app.ljos.model.Model
+import app.ljos.model.bestAfter
+import app.ljos.model.headline
 import app.ljos.model.label
 import app.ljos.model.Night
 import app.ljos.model.NowState
@@ -120,7 +122,7 @@ internal fun Hero(
                 .graphicsLayer { alpha = if (focus != null) scoreAlpha() else 1f },
         )
         val headline = when {
-            focus != null -> Model.label(focus.score)
+            focus != null -> Model.headline(focus, night, isNow = nowHour != null)
             night != null -> L.t("Too bright for aurora", "Of bjart fyrir norðurljós")
             inp == null || inp.isEmpty -> if (loading) L.t("Reading the sky…", "Les himininn…") else L.t("No data yet — tap ↻", "Engin gögn enn — ýttu á ↻")
             else -> "—"
@@ -129,8 +131,11 @@ internal fun Hero(
         // What happens next: "Dark in 4h 52m · peak around 21:00", then "Peak in 40m", then "Dark until 07:00".
         val next = when {
             night == null -> null
-            nowHour != null && peak != null && peak.time != nowHour.time && peak.score > nowHour.score ->
-                L.t("Best tonight: ${peak.score} around ${Fmt.hhmm(peak.time)}", "Best í kvöld: ${peak.score} um ${Fmt.hhmm(peak.time)}")
+            // The best hour still ahead (the night's peak may already be behind us).
+            nowHour != null && night.bestAfter(nowHour.time)?.let { it.score > nowHour.score } == true -> {
+                val later = night.bestAfter(nowHour.time)!!
+                L.t("Best later: ${later.score} around ${Fmt.hhmm(later.time)}", "Best síðar: ${later.score} um ${Fmt.hhmm(later.time)}")
+            }
             nowHour != null -> L.t("Tonight's best hour", "Besta stund kvöldsins") +
                 (night?.darkUntil?.let { L.t(" · dark until ${Fmt.hhmm(it)}", " · myrkur til ${Fmt.hhmm(it)}") } ?: "")
             else -> night?.let { countdownLine(it, now) }
