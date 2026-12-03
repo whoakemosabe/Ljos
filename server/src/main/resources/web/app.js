@@ -26,6 +26,7 @@ const CHANCE = {
   POSSIBLE: "Possible",
   UNLIKELY: "Unlikely",
   NOT_TONIGHT: "Not tonight",
+  NOT_YET: "Not yet",
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -289,10 +290,12 @@ function renderHero() {
     return;
   }
   setScore(h.score);
-  $("chance").textContent = CHANCE[h.chance] || "";
+  // Core decides the word under the big number (NOT_YET when a later hour tonight is better).
+  const hero = data.hero && data.hero.time === h.time ? data.hero : null;
+  $("chance").textContent = CHANCE[hero?.chance || h.chance] || "";
   let line = "";
-  if (nowH && peak && peak.time !== nowH.time && peak.score > nowH.score) {
-    line = `Best tonight: ${peak.score} around ${hhmm(peak.time)}`;
+  if (nowH && hero?.later) {
+    line = `Best later: ${hero.later.score} around ${hhmm(hero.later.time)}`;
   } else if (nowH) {
     line = "Tonight's best hour" + (n.darkUntil ? ` · dark until ${hhmm(n.darkUntil)}` : "");
   } else if (peak.score <= 0) {

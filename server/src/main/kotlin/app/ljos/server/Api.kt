@@ -74,6 +74,7 @@ object Api {
                         .put("score", it.score).put("cloud", it.cloud).num("distanceKm", it.distanceKm, 1)
                 })
                 .put("hour", hour(current, ctx)))
+            .put("hero", hero(tonight, now, ctx) ?: JSONObject.NULL)
             .put("tonight", night(tonight, ctx))
             .put("tomorrow", night(tomorrow, ctx))
             .put("spots", JSONArray().also { arr ->
@@ -111,6 +112,23 @@ object Api {
                     .forEach { p -> if (p.bz.isFinite()) arr.put(JSONArray().put(p.time).put(round(p.bz, 1)).put(if (p.bt.isFinite()) round(p.bt, 1) else JSONObject.NULL)) }
             })
             .put("problems", JSONArray(problems))
+    }
+
+    /**
+     * The big number, worked out once for every screen: right now once it's dark, else tonight's peak.
+     * `chance` is the band to show under it (NOT_YET when a later hour is better); `later` is the
+     * best hour still to come, when it beats the one shown.
+     */
+    private fun hero(n: Night, now: Long, ctx: Ctx): JSONObject? {
+        val nowHour = n.hours.firstOrNull { now >= it.time && now < it.time + HOUR_MS && it.factors.dark > 0 }
+        val h = nowHour ?: n.peak ?: return null
+        val later = if (nowHour != null) Model.bestAfter(n, nowHour.time)?.takeIf { it.score > nowHour.score } else null
+        return JSONObject()
+            .put("time", h.time)
+            .put("score", h.score)
+            .put("isNow", nowHour != null)
+            .put("chance", Model.heroChance(h, n, nowHour != null).name)
+            .put("later", later?.let { JSONObject().put("time", it.time).put("score", it.score) } ?: JSONObject.NULL)
     }
 
     private class Ctx(val inp: Inputs, val now: Long, val sky: SkySeries?)

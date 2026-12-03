@@ -13,7 +13,8 @@ import java.time.ZoneId
 import kotlin.math.roundToInt
 
 /** Score bands, strongest first. */
-enum class Chance { EXCELLENT, GOOD, POSSIBLE, UNLIKELY, NOT_TONIGHT }
+/** Score bands, best first. NOT_YET is only for the big number: a low hour now, a better one later tonight. */
+enum class Chance { EXCELLENT, GOOD, POSSIBLE, UNLIKELY, NOT_TONIGHT, NOT_YET }
 
 /** Each factor is 0..1. The score is their product, so clouds or daylight can zero it on their own. */
 data class Factors(val activity: Double, val clear: Double, val moon: Double, val dark: Double)
@@ -304,6 +305,23 @@ object Model {
         score >= 40 -> Chance.POSSIBLE
         score >= 20 -> Chance.UNLIKELY
         else -> Chance.NOT_TONIGHT
+    }
+
+    /** The best hour still to come in [night], after the hour that starts at [hourStart]. */
+    fun bestAfter(night: Night, hourStart: Long): HourScore? =
+        night.hours.filter { it.time > hourStart }.maxByOrNull { it.score }
+
+    /**
+     * The band under the big number (app, widget, web, lobby). Once it's dark the number is the hour
+     * we're in ([isNow]). A low hour must not say "Not tonight" or "Unlikely" when a later hour
+     * tonight is clearly better (Possible or above), so it says NOT_YET.
+     */
+    fun heroChance(shown: HourScore, night: Night?, isNow: Boolean): Chance {
+        val c = chance(shown.score)
+        if (!isNow || night == null || (c != Chance.NOT_TONIGHT && c != Chance.UNLIKELY)) return c
+        val later = bestAfter(night, shown.time) ?: return c
+        val lc = chance(later.score)
+        return if (lc <= Chance.POSSIBLE) Chance.NOT_YET else c
     }
 
     /** When the moon is up between [start] and [end], at 10-minute resolution, plus its brightness. */

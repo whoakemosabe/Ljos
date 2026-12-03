@@ -12,6 +12,7 @@ const CHANCE = {
   POSSIBLE: "Possible tonight",
   UNLIKELY: "Unlikely tonight",
   NOT_TONIGHT: "Not tonight",
+  NOT_YET: "Not yet",
 };
 
 const HOUR = 3600000;
@@ -215,12 +216,14 @@ function renderHero() {
     $("conditions").replaceChildren();
     return;
   }
-  chance.textContent = CHANCE[h.chance] || "";
+  // Core decides the word under the gauge (NOT_YET when a later hour tonight is better).
+  const hero = data.hero && data.hero.time === h.time ? data.hero : null;
+  chance.textContent = CHANCE[hero?.chance || h.chance] || "";
   applyTint(chance, h.score);
 
   const w = bestWindow();
   let line;
-  if (nowH && peak && peak.time > nowH.time && peak.score > nowH.score) line = `Best tonight: ${peak.score} around ${hhmm(peak.time)}`;
+  if (nowH && hero?.later) line = `Best later: ${hero.later.score} around ${hhmm(hero.later.time)}`;
   else if (peak.score <= 0) line = "No aurora expected tonight";
   else if (peak.score < 20 || !w) line = `Best hour at ${hhmm(peak.time)}`;
   else if (now >= w.from) line = `Best now, until ${hhmm(w.to)}`;
